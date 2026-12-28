@@ -4,8 +4,8 @@ import { getClinic, listAppointments } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminDashboard({ params }: { params: { slug: string } }) {
-  const clinic = getClinic(params.slug);
+export default async function AdminDashboard({ params }: { params: Promise<{ slug: string }> }) {
+  const clinic = getClinic((await params).slug);
   if (!clinic) notFound();
   const appointments = listAppointments(clinic.slug);
   const requested = appointments.filter((a) => a.status === "requested").length;

@@ -4,8 +4,9 @@ import { updateClinic } from "@/lib/store";
 import { ALL_LANGS, type Clinic } from "@/lib/types";
 import { THEMES } from "@/lib/themes";
 
-export async function PUT(request: NextRequest, { params }: { params: { slug: string } }) {
-  const session = requestSession(request, params.slug);
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const session = requestSession(request, slug);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const body = await request.json() as { clinic?: Clinic };
@@ -19,8 +20,8 @@ export async function PUT(request: NextRequest, { params }: { params: { slug: st
     if (!THEMES.some((theme) => theme.id === incoming.themeId)) {
       return NextResponse.json({ error: "Unknown theme" }, { status: 400 });
     }
-    const safe: Clinic = { ...incoming, slug: params.slug };
-    const updated = updateClinic(params.slug, safe);
+    const safe: Clinic = { ...incoming, slug };
+    const updated = updateClinic(slug, safe);
     if (!updated) return NextResponse.json({ error: "Clinic not found" }, { status: 404 });
     return NextResponse.json({ ok: true, clinic: updated });
   } catch {

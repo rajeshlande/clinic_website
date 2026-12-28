@@ -1,7 +1,7 @@
 # Plan — Implementation approach
 
 ## Tech stack (chosen)
-- **Next.js 14 (App Router) + TypeScript** — one app serves all clinics via `/c/[slug]`.
+- **Next.js 16.5.3 (App Router) + TypeScript** — one app serves all clinics via `/c/[slug]`.
 - **Tailwind CSS** — fast, consistent, responsive utility styling.
 - **Token-driven Theme Engine** — `themes.ts` holds 10 theme descriptors
   (colors, fonts, radius, shadow, heroLayout, motif). Sections read CSS vars,

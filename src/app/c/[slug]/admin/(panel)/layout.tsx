@@ -7,10 +7,11 @@ import { getClinic } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminPanelLayout({ children, params }: { children: React.ReactNode; params: { slug: string } }) {
-  const clinic = getClinic(params.slug);
+export default async function AdminPanelLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const clinic = getClinic(slug);
   if (!clinic) notFound();
-  const session = getSession();
+  const session = await getSession();
   if (!session || session.clinicId !== clinic.slug) redirect(`/c/${clinic.slug}/admin/login`);
   return <ThemeProvider theme={getTheme(clinic.themeId)}><AdminShell clinic={clinic} session={session}>{children}</AdminShell></ThemeProvider>;
 }

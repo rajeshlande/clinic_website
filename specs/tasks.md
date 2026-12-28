@@ -7,7 +7,7 @@
 
 ## Phase 1 — Scaffold
 - [x] package.json + tsconfig + next.config + tailwind + postcss + globals
-- [x] Install dependencies (Next.js 14.2.35)
+- [x] Install dependencies (Next.js 16.5.3)
 - [x] Root layout + base CSS variables
 
 ## Phase 2 — Core libs

@@ -39,8 +39,9 @@ export function verifySessionToken(token?: string): Session | null {
   }
 }
 
-export function getSession(): Session | null {
-  return verifySessionToken(cookies().get(SESSION_COOKIE)?.value);
+export async function getSession(): Promise<Session | null> {
+  const cookieStore = await cookies();
+  return verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
 }
 
 export const sessionCookieOptions = {
