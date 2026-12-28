@@ -11,6 +11,42 @@ function redirect(location: string): NextResponse {
   return new NextResponse(null, { status: 303, headers: { Location: location } });
 }
 
+function allowedOrigin(request: NextRequest): string | null {
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  if (origin === "null") return origin;
+  try {
+    const hostname = new URL(origin).hostname;
+    if (
+      hostname === request.nextUrl.hostname ||
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname.endsWith(".e2b.app") ||
+      hostname === "arena.ai" ||
+      hostname.endsWith(".arena.ai")
+    ) return origin;
+  } catch {
+    // Ignore malformed origins.
+  }
+  return null;
+}
+
+function withCors(response: NextResponse, request: NextRequest): NextResponse {
+  const origin = allowedOrigin(request);
+  if (origin) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    response.headers.set("Access-Control-Allow-Credentials", "true");
+    response.headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    response.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    response.headers.append("Vary", "Origin");
+  }
+  return response;
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return withCors(new NextResponse(null, { status: 204 }), request);
+}
+
 export async function POST(request: NextRequest) {
   try {
     const contentType = request.headers.get("content-type") || "";
@@ -37,14 +73,15 @@ export async function POST(request: NextRequest) {
     const clinic = clinicId ? getClinic(clinicId) : undefined;
     const admin = clinic && username ? getAdmin(clinic.slug, username) : undefined;
     const valid = Boolean(clinic && admin && password && verifyPassword(password, admin.passwordHash));
+    const respond = (response: NextResponse) => withCors(response, request);
 
     if (!valid || !clinic || !admin) {
       if (isForm && clinic) {
         const params = new URLSearchParams({ error: INVALID_LOGIN });
         if (next) params.set("next", next);
-        return redirect(`/c/${clinic.slug}/admin/login?${params.toString()}`);
+        return respond(redirect(`/c/${clinic.slug}/admin/login?${params.toString()}`));
       }
-      return NextResponse.json({ error: INVALID_LOGIN }, { status: 401 });
+      return respond(NextResponse.json({ error: INVALID_LOGIN }, { status: 401 }));
     }
 
     const destination = next && next.startsWith("/") && !next.startsWith("//")
@@ -55,13 +92,13 @@ export async function POST(request: NextRequest) {
     if (isForm) {
       const response = redirect(destination);
       response.cookies.set(SESSION_COOKIE, createSessionToken(clinic.slug, admin.username), cookieOptions);
-      return response;
+      return respond(response);
     }
 
     const response = NextResponse.json({ ok: true, clinicId: clinic.slug });
     response.cookies.set(SESSION_COOKIE, createSessionToken(clinic.slug, admin.username), cookieOptions);
-    return response;
+    return respond(response);
   } catch {
-    return NextResponse.json({ error: "Unable to read login details." }, { status: 400 });
+    return withCors(NextResponse.json({ error: "Unable to read login details." }, { status: 400 }), request);
   }
 }
