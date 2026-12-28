@@ -51,3 +51,17 @@ export const sessionCookieOptions = {
   path: "/",
   maxAge: MAX_AGE,
 };
+
+// Embedded previews can be cross-site and sandboxed. Use Lax for ordinary
+// same-site browser requests, but None + Secure for cross-site HTTPS previews
+// so the session cookie survives the post-login navigation.
+export function getSessionCookieOptions(request?: { headers: Headers }) {
+  const fetchSite = request?.headers.get("sec-fetch-site");
+  const isSameSite = fetchSite === "same-origin" || fetchSite === "same-site";
+  const secure = sessionCookieOptions.secure || !isSameSite;
+  return {
+    ...sessionCookieOptions,
+    secure,
+    sameSite: (isSameSite ? "lax" : "none") as "lax" | "none",
+  };
+}
